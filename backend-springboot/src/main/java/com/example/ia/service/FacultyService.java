@@ -158,16 +158,36 @@ public class FacultyService {
     public List<com.example.ia.payload.response.StudentResponse> getStudentsForFacultyWithAnalytics(String username) {
         List<Student> students = getStudentsForFaculty(username);
 
+        // Clean name regex matches: " (Theory)", " (Lab)", "-T", "-L" (with or without brackets/spaces/slashes)
+        String CLEAN_REGEX = "(?i)\\s*[\\(\\[\\/\\-_\\|]*(Theory|Lab|Units|T|L|Lecture|Practical)[\\)\\]\\s_-]*$";
+
         return students.stream().map(student -> {
             List<CieMark> marksList = cieMarkRepository.findByStudent_Id(student.getId());
             java.util.Map<String, Double> marksMap = new java.util.HashMap<>();
             java.util.Map<String, java.util.Map<String, Object>> subjectMarks = new java.util.HashMap<>();
             
+            // Fetch subjects for student's department and semester to ensure all are listed
+            java.util.List<Subject> semesterSubjects = java.util.List.of();
+            if (student.getDepartment() != null && student.getSemester() != null) {
+                semesterSubjects = subjectRepository.findByDepartmentAndSemester(
+                    student.getDepartment(), student.getSemester());
+            }
+
+            // Pre-populate subjectMarks with all subjects in the semester
+            for (Subject sub : semesterSubjects) {
+                String cleanSubName = sub.getName().replaceAll(CLEAN_REGEX, "").trim();
+                subjectMarks.putIfAbsent(cleanSubName, new java.util.HashMap<>());
+            }
+
             int cie1Count = 0;
             double totalCie1Marks = 0.0;
 
             for (CieMark mark : marksList) {
-                // Determine key based on cieType (e.g., CIE1, CIE2)
+                // Only show APPROVED marks by HOD in the student profile
+                if (mark.getStatus() == null || !mark.getStatus().equals("APPROVED")) {
+                    continue;
+                }
+
                 String key = mark.getCieType().toLowerCase().replaceAll("[^a-z0-9]", "");
                 Double markValue = mark.getMarks() != null ? mark.getMarks() : 0.0;
                 
@@ -175,46 +195,40 @@ public class FacultyService {
                 marksMap.put(key, marksMap.getOrDefault(key, 0.0) + markValue);
                 
                 // Add to subject-wise map
-                String subName = mark.getSubject().getName();
-                subjectMarks.putIfAbsent(subName, new java.util.HashMap<>());
-                subjectMarks.get(subName).put(key, markValue);
-                if (mark.getAttendancePercentage() != null) {
-                    subjectMarks.get(subName).put(key + "_att", mark.getAttendancePercentage());
-                }
-                if (mark.getRemarks() != null && !mark.getRemarks().isEmpty()) {
-                    subjectMarks.get(subName).put(key + "_remarks", mark.getRemarks());
-                }
+                if (mark.getSubject() != null) {
+                    String cleanSubName = mark.getSubject().getName().replaceAll(CLEAN_REGEX, "").trim();
+                    subjectMarks.putIfAbsent(cleanSubName, new java.util.HashMap<>());
+                    java.util.Map<String, Object> subData = subjectMarks.get(cleanSubName);
+                    
+                    subData.put(key, markValue);
+                    if (mark.getAttendancePercentage() != null) {
+                        subData.put(key + "_att", mark.getAttendancePercentage());
+                    }
+                    if (mark.getRemarks() != null && !mark.getRemarks().isEmpty()) {
+                        subData.put(key + "_remarks", mark.getRemarks());
+                    }
 
-                // Count for CIE-1 completion
-                if (key.equals("cie1") && mark.getMarks() != null) {
-                    cie1Count++;
-                    totalCie1Marks += markValue;
+                    // Count for CIE-1 completion
+                    if (key.equals("cie1") && mark.getMarks() != null) {
+                        cie1Count++;
+                        totalCie1Marks += markValue;
+                    }
                 }
             }
             
-            // Direct lookup: get subjects for this student's department + semester
-            java.util.List<Subject> subjects = java.util.List.of();
-            if (student.getDepartment() != null && student.getSemester() != null) {
-                subjects = subjectRepository.findByDepartmentAndSemester(
-                    student.getDepartment(), student.getSemester());
-            }
-            
-            // Filter out Lab duplicates
-            java.util.Set<String> uniqueSubjectNames = subjects.stream()
-                .map(s -> s.getName().replaceAll("(?i)\\s*[\\[\\(]?(Theory|Lab|T|L)[\\]\\)]?\\s*$", "").trim())
-                .collect(java.util.stream.Collectors.toSet());
-            int enrolledCount = uniqueSubjectNames.size();
+            // Calculate enrollment count based on cleaned unique subject names
+            int enrolledCount = (int) semesterSubjects.stream()
+                .map(s -> s.getName().replaceAll(CLEAN_REGEX, "").trim())
+                .distinct()
+                .count();
             
             Boolean isCie1Complete = (enrolledCount > 0 && cie1Count >= enrolledCount);
-            Double overallCie1Percentage = 0.0;
+            Double overallCie1Percentage = (cie1Count > 0) ? (totalCie1Marks / (cie1Count * 50.0)) * 100.0 : 0.0;
             
-            if (cie1Count > 0) {
-                overallCie1Percentage = (totalCie1Marks / (cie1Count * 50.0)) * 100.0;
-            }
-            
-            return new com.example.ia.payload.response.StudentResponse(student, marksMap, subjectMarks, isCie1Complete, overallCie1Percentage, null);
+            return new com.example.ia.payload.response.StudentResponse(student, marksMap, subjectMarks, isCie1Complete, overallCie1Percentage, null, null);
         }).collect(java.util.stream.Collectors.toList());
     }
+
 
     public List<SubjectWithRoleDto> getSubjectsForFaculty(String username) {
         User user = userRepository.findByUsername(username).orElse(null);

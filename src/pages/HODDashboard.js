@@ -33,7 +33,7 @@ ChartJS.register(
 
 // Local fallbacks for removed mock data
 const hodTrendData = { labels: ['2022', '2023', '2024'], datasets: [{ label: 'Pass %', data: [75, 80, 85], borderColor: '#3b82f6', fill: false }] };
-// atRiskStudents is now a state, see useState below
+// lowPerformerStudents is now a state, see useState below
 const facultyWorkload = [];
 const branchPerformanceData = {};
 const iaSubmissionStatus = { labels: ['Submitted', 'Pending'], datasets: [{ data: [70, 30], backgroundColor: ['#22c55e', '#ef4444'] }] };
@@ -138,11 +138,11 @@ const DebouncedInput = ({ value, onChange, max, style, className, disabled }) =>
 };
 
 const HODStudentRow = React.memo(({ student, index, editMark, selectedCieType, styles, handleMarkChange, perfConfig, subjectRole }) => {
-    const valCIE1 = (editMark.cie1 !== undefined && editMark.cie1 !== null) ? editMark.cie1 : '';
-    const valCIE2 = (editMark.cie2 !== undefined && editMark.cie2 !== null) ? editMark.cie2 : '';
-    const valCIE3 = (editMark.cie3 !== undefined && editMark.cie3 !== null) ? editMark.cie3 : '';
-    const valCIE4 = (editMark.cie4 !== undefined && editMark.cie4 !== null) ? editMark.cie4 : '';
-    const valCIE5 = (editMark.cie5 !== undefined && editMark.cie5 !== null) ? editMark.cie5 : '';
+    const valCIE1 = (editMark.cie1 !== undefined && editMark.cie1 !== null) ? (editMark.cie1 === -2.0 ? 'AB' : editMark.cie1) : '';
+    const valCIE2 = (editMark.cie2 !== undefined && editMark.cie2 !== null) ? (editMark.cie2 === -2.0 ? 'AB' : editMark.cie2) : '';
+    const valCIE3 = (editMark.cie3 !== undefined && editMark.cie3 !== null) ? (editMark.cie3 === -2.0 ? 'AB' : editMark.cie3) : '';
+    const valCIE4 = (editMark.cie4 !== undefined && editMark.cie4 !== null) ? (editMark.cie4 === -2.0 ? 'AB' : editMark.cie4) : '';
+    const valCIE5 = (editMark.cie5 !== undefined && editMark.cie5 !== null) ? (editMark.cie5 === -2.0 ? 'AB' : editMark.cie5) : '';
 
     // Attendance
     const att1Val = (editMark.cie1Att !== undefined && editMark.cie1Att !== null) ? editMark.cie1Att : '';
@@ -579,6 +579,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
     // Faculty Assignment Requests State
     const [pendingAssignments, setPendingAssignments] = useState([]);
     const [assignReqLoading, setAssignReqLoading] = useState(false);
+    const [facultySubTab, setFacultySubTab] = useState('directory'); // 'directory' or 'requests'
 
     // Student Management State
     const [studentForm, setStudentForm] = useState({
@@ -620,7 +621,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
 
     // Overview data (real from API)
     const [departmentAlerts, setDepartmentAlerts] = useState([]);
-    const [atRiskStudents, setAtRiskStudents] = useState([]);
+    const [lowPerformerStudents, setLowPerformerStudents] = useState([]);
     const [showAllAlerts, setShowAllAlerts] = useState(false);
     const [selectedSemester, setSelectedSemester] = useState('all');
     const [hodGradeDistribution, setHodGradeDistribution] = useState({
@@ -770,8 +771,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
         { label: 'Add Subjects', path: '#syllabus', icon: <BookOpen size={20} />, isActive: activeTab === 'syllabus', onClick: () => setActiveTab('syllabus') },
         { label: 'CIA Monitoring', path: '#monitoring', icon: <Activity size={20} />, isActive: activeTab === 'monitoring', onClick: () => setActiveTab('monitoring') },
         { label: 'Student Performance', path: '#performance', icon: <TrendingUp size={20} />, isActive: activeTab === 'performance', onClick: () => setActiveTab('performance') },
-        { label: 'Faculty Management', path: '#faculty', icon: <Briefcase size={20} />, isActive: activeTab === 'faculty', onClick: () => setActiveTab('faculty') },
-        { label: 'Faculty Requests', path: '#faculty-requests', icon: <GitPullRequest size={20} />, isActive: activeTab === 'faculty-requests', onClick: () => setActiveTab('faculty-requests'), badge: pendingFacultyRequestsCount || null },
+        { label: 'Faculty Management', path: '#faculty', icon: <Briefcase size={20} />, isActive: activeTab === 'faculty', onClick: () => setActiveTab('faculty'), badge: pendingFacultyRequestsCount || null },
         { label: 'All Students', path: '#all-students', icon: <Users size={20} />, isActive: activeTab === 'all-students', onClick: () => setActiveTab('all-students') },
         { label: 'Student Management', path: '#student-mgmt', icon: <UserPlus size={20} />, isActive: activeTab === 'student-mgmt', onClick: () => setActiveTab('student-mgmt') },
         { label: 'CIA Approval Panel', path: '#approvals', icon: <CheckCircle size={20} />, isActive: activeTab === 'approvals', onClick: () => setActiveTab('approvals'), badge: pendingApprovals.length || null },
@@ -952,7 +952,9 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
             const response = await authenticatedFetch(`${API_BASE_URL}/hod/faculty?department=${selectedDept}`);
             if (response.ok) {
                 const data = await response.json();
-                setFacultyList(data);
+                // Filter out HODs from the faculty list for the dashboard count & directory
+                const onlyFaculty = data.filter(f => (f.designation || '').toUpperCase() !== 'HOD');
+                setFacultyList(onlyFaculty);
             }
         } catch (e) {
             console.error("Failed to fetch faculty list", e);
@@ -987,16 +989,17 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
                     setStudents(updatedData);
                 }
 
-                // 2. Handle Faculty
                 if (facultyRes.ok) {
-                    setFacultyList(await facultyRes.json());
+                    const data = await facultyRes.json();
+                    const onlyFaculty = data.filter(f => (f.designation || '').toUpperCase() !== 'HOD');
+                    setFacultyList(onlyFaculty);
                 }
 
                 // 3. Handle Overview
                 if (overviewRes.ok) {
                     const data = await overviewRes.json();
                     if (data.alerts) setDepartmentAlerts(data.alerts);
-                    if (data.atRiskStudents) setAtRiskStudents(data.atRiskStudents);
+                    if (data.atRiskStudents) setLowPerformerStudents(data.atRiskStudents);
                     if (data.gradeDistribution) {
                         setHodGradeDistribution({
                             labels: data.gradeDistribution.labels,
@@ -1110,7 +1113,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
 
     // Fetch pending approvals and unlock requests globally to display badges
     useEffect(() => {
-        if (isMyDept && selectedDept) {
+        if (isMyDept && selectedDept && user?.token) {
             const fetchPendingApprovals = async () => {
                 setApprovalLoading(true);
                 try {
@@ -1122,13 +1125,14 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
                         rawMarks.forEach(mark => {
                             const subjectName = mark.subject?.name || 'Unknown Subject';
                             const cieType = mark.cieType || 'CIE1';
-                            const key = `${mark.subject?.id || 0}_${cieType}`;
+                            const faculty = mark.facultyName || mark.subject?.instructorName || 'Unknown';
+                            const key = `${mark.subject?.id || 0}_${cieType}_${faculty}`;
                             if (!grouped[key]) {
                                 grouped[key] = {
                                     subjectId: mark.subject?.id,
                                     subjectName: subjectName,
                                     iaType: cieType,
-                                    facultyName: mark.subject?.instructorName || 'Unknown',
+                                    facultyName: faculty,
                                     studentCount: 0,
                                     marks: []
                                 };
@@ -1177,6 +1181,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
             try {
                 // Combined fetch from the stable overview endpoint
                 const response = await authenticatedFetch(`${API_BASE_URL}/hod/overview?department=${selectedDept}`);
+                if (!response.ok) return;
 
                 if (response.ok) {
                     const data = await response.json();
@@ -1214,14 +1219,14 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
             }
         };
 
-        if (activeTab === 'performance' && isMyDept && selectedDept) {
+        if (activeTab === 'performance' && isMyDept && selectedDept && user?.token) {
             fetchPerformanceData();
         }
-    }, [activeTab, performanceSubjectId, isMyDept, selectedDept, user]);
+    }, [activeTab, performanceSubjectId, isMyDept, selectedDept, user?.token]);
 
     // Fetch performance config from backend
     useEffect(() => {
-        if (isMyDept && selectedDept) {
+        if (isMyDept && selectedDept && user?.token) {
             const fetchConfig = async () => {
                 try {
                     const response = await authenticatedFetch(`${API_BASE_URL}/hod/config?department=${selectedDept}`);
@@ -1233,7 +1238,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
             };
             fetchConfig();
         }
-    }, [isMyDept, selectedDept]);
+    }, [isMyDept, selectedDept, user?.token]);
 
     // Compute Excellent/Average/Low performers from subjectMarksData for HOD performance tab
     // Backend returns individual CieMark records per subject with: cieType, marks, student, attendancePercentage
@@ -1402,7 +1407,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
     }, [selectedSubject]);
 
     useEffect(() => {
-        if (isMyDept && selectedDept) {
+        if (isMyDept && selectedDept && user?.token) {
             const fetchAnnouncements = async () => {
                 try {
                     const response = await authenticatedFetch(`${API_BASE_URL}/cie/hod/announcements`);
@@ -1421,7 +1426,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
             };
             fetchAnnouncements();
         }
-    }, [isMyDept, selectedDept]);
+    }, [isMyDept, selectedDept, user?.token]);
 
     const handleScheduleSubmit = async (e) => {
         e.preventDefault();
@@ -1516,7 +1521,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
     };
 
     useEffect(() => {
-        if (isMyDept) {
+        if (isMyDept && selectedDept && user?.token) {
             const fetchSubjects = async () => {
                 try {
                     const response = await authenticatedFetch(`${API_BASE_URL}/subjects/department/${selectedDept}`);
@@ -1528,7 +1533,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
             };
             fetchSubjects();
         }
-    }, [activeTab, isMyDept, selectedDept]);
+    }, [activeTab, isMyDept, selectedDept, user?.token]);
 
 
 
@@ -1539,7 +1544,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
 
     const handleMarkChange = (studentId, field, value, subjectId = null) => {
         let finalValue = value;
-        if (value === 'AB') {
+        if (value === 'AB' || value === 'A' || value === 'Ab') {
             finalValue = -2.0;
         } else if (value !== '') {
             let numValue = parseInt(value, 10);
@@ -1642,7 +1647,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
         }
     };
 
-    const handleApproveMarks = async (subjectId, iaType) => {
+    const handleApproveMarks = async (subjectId, iaType, facultyId) => {
         const confirmed = await showConfirm({
             title: 'Approve Marks',
             message: `Are you sure you want to APPROVE marks for ${iaType}? This will lock these marks.`,
@@ -1651,12 +1656,13 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
         });
         if (!confirmed) return;
         try {
-            const response = await authenticatedFetch(`${API_BASE_URL}/marks/approve?subjectId=${subjectId}&iaType=${iaType}`, {
+            const facultyParam = facultyId && facultyId !== 'Unknown' ? `&facultyId=${facultyId}` : '';
+            const response = await authenticatedFetch(`${API_BASE_URL}/marks/approve?subjectId=${subjectId}&iaType=${iaType}${facultyParam}`, {
                 method: 'POST'
             });
             if (response.ok) {
                 showToast('Marks approved successfully!');
-                setPendingApprovals(prev => prev.filter(p => !(p.subjectId === subjectId && p.iaType === iaType)));
+                setPendingApprovals(prev => prev.filter(p => !(p.subjectId === subjectId && p.iaType === iaType && p.facultyId === facultyId)));
             } else {
                 const err = await response.text();
                 showToast('Failed to approve: ' + err, 'error');
@@ -1667,7 +1673,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
         }
     };
 
-    const handleRejectMarks = async (subjectId, iaType) => {
+    const handleRejectMarks = async (subjectId, iaType, facultyId) => {
         const confirmed = await showConfirm({
             title: 'Reject Marks',
             message: `Are you sure you want to REJECT marks for ${iaType}? Faculty will need to resubmit.`,
@@ -1676,12 +1682,13 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
         });
         if (!confirmed) return;
         try {
-            const response = await authenticatedFetch(`${API_BASE_URL}/marks/reject?subjectId=${subjectId}&iaType=${iaType}`, {
+            const facultyParam = facultyId && facultyId !== 'Unknown' ? `&facultyId=${facultyId}` : '';
+            const response = await authenticatedFetch(`${API_BASE_URL}/marks/reject?subjectId=${subjectId}&iaType=${iaType}${facultyParam}`, {
                 method: 'POST'
             });
             if (response.ok) {
                 showToast('Marks rejected. Faculty has been notified.');
-                setPendingApprovals(prev => prev.filter(p => !(p.subjectId === subjectId && p.iaType === iaType)));
+                setPendingApprovals(prev => prev.filter(p => !(p.subjectId === subjectId && p.iaType === iaType && p.facultyId === facultyId)));
             } else {
                 const err = await response.text();
                 showToast('Failed to reject: ' + err, 'error');
@@ -1748,7 +1755,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
         }
     };
 
-    const handleUnlockMarks = async (subjectId, iaType, subjectName) => {
+    const handleUnlockMarks = async (subjectId, iaType, subjectName, facultyId) => {
         const reason = await showPrompt({
             title: 'Unlock Marks',
             message: `Why are you unlocking ${subjectName} ${iaType} marks?`,
@@ -1761,7 +1768,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
 
         const confirmed = await showConfirm({
             title: 'Confirm Unlock',
-            message: `Are you sure you want to UNLOCK ${subjectName} ${iaType} marks?\n\nThis will change the status from APPROVED to PENDING, allowing faculty to edit them again.`,
+            message: `Are you sure you want to UNLOCK ${subjectName} ${iaType} marks?${facultyId ? '\n(Specifically for the selected faculty member)' : ''}\n\nThis will change the status from APPROVED to PENDING, allowing faculty to edit them again.`,
             variant: 'warning',
             confirmText: 'Unlock'
         });
@@ -1773,6 +1780,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
                 body: JSON.stringify({
                     subjectId,
                     iaType,
+                    facultyId: facultyId || null,
                     reason: reason || null
                 })
             });
@@ -2919,7 +2927,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
                                                     else if (scoreNum >= currentLowThreshold) cat = 'average';
                                                     else cat = 'low';
 
-                                                    let remark = dbRemarks || (cat === 'low' && attVal != null && attVal < 75 ? 'Needs Improvement' : cat === 'low' ? 'At Risk' : cat === 'excellent' ? 'Excellent Performance' : 'Good');
+                                                    let remark = dbRemarks || (cat === 'low' && attVal != null && attVal < 75 ? 'Needs Improvement' : cat === 'low' ? 'Low Performer' : cat === 'excellent' ? 'Excellent Performance' : 'Good');
                                                     if (dlPerfCategory === 'all' || dlPerfCategory === cat) {
                                                         allPerf.push({ regNo: student.regNo, name: student.name, section: student.section, subject: subjName.replace(/\[.*?\]/g, '').trim(), cieType: cie.toUpperCase(), score: scoreNum, att: attVal, remarks: remark, phone: student.parentPhone || student.phone || '' });
                                                     }
@@ -3147,7 +3155,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
                                     ) : analytics ? (
                                         [{ label: `Avg % (${analytics?.completedStudents || 0} completed)`, value: Math.round(analytics.average || 0) },
                                         { label: 'Pass Rate', value: analytics.passPercentage || 0 },
-                                        { label: 'Risk Factor', value: (analytics.totalStudents || deptStudents.length) > 0 ? Math.round(((analytics.atRiskCount || 0) / (analytics.totalStudents || deptStudents.length)) * 100) : 0 }]
+                                        { label: 'Low Performance Factor', value: (analytics.totalStudents || deptStudents.length) > 0 ? Math.round(((analytics.atRiskCount || 0) / (analytics.totalStudents || deptStudents.length)) * 100) : 0 }]
                                             .map((metric, index) => {
                                                 const data = { labels: ['Metric', 'Remaining'], datasets: [{ data: [metric.value, 100 - metric.value], backgroundColor: ['#8b5cf6', '#f3f4f6'], borderWidth: 0, cutout: '70%' }] };
                                                 return (
@@ -3904,7 +3912,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
                                             </div>
                                             <div className={styles.formGroup}>
                                                 <label style={{ fontWeight: 600, display: 'flex', justifyContent: 'space-between' }}>
-                                                    <span>Low Threshold (marks below this = At Risk)</span>
+                                                    <span>Low Threshold (marks below this = Low Performers)</span>
                                                     <span style={{ fontSize: '0.75rem', fontWeight: 400, color: '#f59e0b' }}>Used for alerts</span>
                                                 </label>
                                                 <input type="number" min="0" max="50" className={styles.input} value={editingPerfConfig.low_threshold || ''} onChange={e => setEditingPerfConfig({ ...editingPerfConfig, low_threshold: e.target.value })} />
@@ -4013,7 +4021,69 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
             })()}
             {activeTab === 'faculty' && (
                 <div className={styles.facultyContainer}>
-                    <div className={styles.card}>
+                    {/* Sub-tab Navigation */}
+                    <div style={{
+                        display: 'flex',
+                        gap: '1rem',
+                        marginBottom: '2rem',
+                        borderBottom: '1px solid #e2e8f0',
+                        paddingBottom: '0.5rem'
+                    }}>
+                        <button
+                            onClick={() => setFacultySubTab('directory')}
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px',
+                                padding: '0.6rem 1.2rem',
+                                borderRadius: '8px',
+                                border: 'none',
+                                background: facultySubTab === 'directory' ? '#dbeafe' : '#f0f9ff',
+                                color: facultySubTab === 'directory' ? '#2563eb' : '#64748b',
+                                fontWeight: 600,
+                                fontSize: '0.95rem',
+                                cursor: 'pointer',
+                                transition: 'all 0.2s'
+                            }}
+                        >
+                            <Users size={18} /> Department Faculty
+                        </button>
+                        <button
+                            onClick={() => setFacultySubTab('requests')}
+                            style={{
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px',
+                                padding: '0.6rem 1.2rem',
+                                borderRadius: '8px',
+                                border: 'none',
+                                background: facultySubTab === 'requests' ? '#dbeafe' : '#f0f9ff',
+                                color: facultySubTab === 'requests' ? '#2563eb' : '#64748b',
+                                fontWeight: 600,
+                                fontSize: '0.95rem',
+                                cursor: 'pointer',
+                                transition: 'all 0.2s',
+                                position: 'relative'
+                            }}
+                        >
+                            <GitPullRequest size={18} /> Requests
+                            {pendingAssignments.filter(r => r.status === 'PENDING').length > 0 && (
+                                <span style={{
+                                    marginLeft: '4px',
+                                    padding: '2px 8px',
+                                    background: '#ef4444',
+                                    color: 'white',
+                                    borderRadius: '12px',
+                                    fontSize: '0.75rem'
+                                }}>
+                                    {pendingAssignments.filter(r => r.status === 'PENDING').length}
+                                </span>
+                            )}
+                        </button>
+                    </div>
+
+                    {facultySubTab === 'directory' && (
+                        <div className={styles.card}>
                         <div className={styles.cardHeader}>
                             <div style={{ display: 'flex', flexDirection: 'column', gap: '0.25rem' }}>
                                 <h3>Department Faculty ({facultyList.length})</h3>
@@ -4148,7 +4218,10 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
                                 })()
                             )}
                         </div>
-                    </div>
+                        </div>
+                    )}
+                    {facultySubTab === 'requests' && renderFacultyRequests()}
+
                     {showAddFacultyModal && (
                         <div className={styles.modalOverlay}>
                             <div className={styles.modalContent} style={{ maxWidth: '500px' }}>
@@ -4239,7 +4312,8 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
                             </div>
                         </div>
                     )}
-                </div >
+
+                </div>
             )}
             {
                 viewingFaculty && (
@@ -4641,8 +4715,8 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
                                             <span>{approval.iaType} Marks | Faculty: {approval.facultyName} | {approval.studentCount} students</span>
                                         </div>
                                         <div className={styles.approvlActions}>
-                                            <button className={styles.rejectBtn} onClick={() => handleRejectMarks(approval.subjectId, approval.iaType)}>Reject</button>
-                                            <button className={styles.approveBtn} onClick={() => handleApproveMarks(approval.subjectId, approval.iaType)}>Approve & Lock</button>
+                                            <button className={styles.rejectBtn} onClick={() => handleRejectMarks(approval.subjectId, approval.iaType, approval.facultyId)}>Reject</button>
+                                            <button className={styles.approveBtn} onClick={() => handleApproveMarks(approval.subjectId, approval.iaType, approval.facultyId)}>Approve & Lock</button>
                                         </div>
                                     </div>
                                     <table className={styles.miniTable}>
@@ -4659,7 +4733,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
                                                 <tr key={st.studentId}>
                                                     <td>{st.regNo}</td>
                                                     <td>{st.studentName}</td>
-                                                    <td>{st.totalScore}/50</td>
+                                                    <td>{st.totalScore === -2.0 ? 'AB' : (st.totalScore || 0)}/50</td>
                                                     <td style={{ color: st.attendancePercentage != null ? '#15803d' : '#94a3b8', fontWeight: 500 }}>{st.attendancePercentage != null ? `${st.attendancePercentage}%` : '-'}</td>
                                                 </tr>
                                             ))}
@@ -4726,7 +4800,7 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
                             </div>
 
                             <div style={{ background: '#f8fafc', padding: '1.5rem', borderRadius: '12px', border: '1px solid #e2e8f0' }}>
-                                <div style={{ display: 'grid', gridTemplateColumns: 'minmax(200px, 1fr) minmax(150px, 1fr) auto', gap: '1.5rem', alignItems: 'flex-end' }}>
+                                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr)) auto', gap: '1.5rem', alignItems: 'flex-end' }}>
                                     <div>
                                         <label style={{ display: 'block', marginBottom: '0.6rem', fontSize: '0.85rem', fontWeight: 600, color: '#475569' }}>Select Subject</label>
                                         <select className={styles.select} id="unlockSubject" style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #e2e8f0', background: 'white', fontSize: '0.9rem', color: '#1e293b' }}>
@@ -4746,8 +4820,24 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
                                             <option value="CIE5">Activity</option>
                                         </select>
                                     </div>
+                                    <div>
+                                        <label style={{ display: 'block', marginBottom: '0.6rem', fontSize: '0.85rem', fontWeight: 600, color: '#475569' }}>Faculty (Optional)</label>
+                                        <select className={styles.select} id="unlockFaculty" style={{ width: '100%', padding: '0.75rem', borderRadius: '8px', border: '1px solid #e2e8f0', background: 'white', fontSize: '0.9rem', color: '#1e293b' }}>
+                                            <option value="">All Faculty</option>
+                                            {facultyList.map(f => (
+                                                <option key={f.id} value={f.id}>{f.fullName || f.username}</option>
+                                            ))}
+                                        </select>
+                                    </div>
                                     <button
-                                        onClick={() => { const subjectId = document.getElementById('unlockSubject').value; const cieType = document.getElementById('unlockCIE').value; if (!subjectId) { showToast('Please select a subject', 'error'); return; } const subject = subjects.find(s => s.id === parseInt(subjectId)); handleUnlockMarks(subjectId, cieType, subject?.name || 'Selected Subject'); }}
+                                        onClick={() => { 
+                                            const subjectId = document.getElementById('unlockSubject').value; 
+                                            const cieType = document.getElementById('unlockCIE').value; 
+                                            const facultyId = document.getElementById('unlockFaculty').value;
+                                            if (!subjectId) { showToast('Please select a subject', 'error'); return; } 
+                                            const subject = subjects.find(s => s.id === parseInt(subjectId)); 
+                                            handleUnlockMarks(subjectId, cieType, subject?.name || 'Selected Subject', facultyId); 
+                                        }}
                                         style={{
                                             padding: '0.75rem 1.5rem', background: '#ef4444', color: 'white', border: 'none',
                                             borderRadius: '8px', fontWeight: 600, cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '0.6rem',
@@ -5114,7 +5204,6 @@ const HODDashboard = ({ isSpectator = false, spectatorDept = null }) => {
                 )
             }
             {activeTab === 'reports' && (<div className={styles.sectionContainer}><h2 className={styles.sectionTitle}>Reports & Archives</h2><div className={styles.cardsGrid}><div className={styles.card}><div className={styles.cardHeader}><h3 className={styles.cardTitle}>IA Marks Report</h3></div><div style={{ padding: '1rem', color: '#666' }}><p>Download comprehensive PDF report of IA marks for all subjects in {selectedDept}.</p><button className={styles.primaryBtn} style={{ marginTop: '1rem', width: '100%', justifyContent: 'center' }} onClick={() => window.open(`${API_BASE_URL}/reports/marks/${selectedDept}/pdf`, '_blank')}><Download size={18} /> Download PDF</button></div></div></div></div>)}
-            {activeTab === 'faculty-requests' && renderFacultyRequests()}
         </>
     );
 

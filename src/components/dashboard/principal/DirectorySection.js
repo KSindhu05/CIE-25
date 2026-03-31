@@ -18,56 +18,67 @@ export const StudentProfileModal = ({ selectedStudentProfile, setSelectedStudent
             zIndex: 1000, backdropFilter: 'blur(4px)'
         }} onClick={() => setSelectedStudentProfile(null)}>
             <div style={{
-                background: 'white', borderRadius: '16px', width: '90%', maxWidth: '600px',
-                padding: '2rem', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
-                position: 'relative'
+                background: 'white', borderRadius: '16px', width: '95%', maxWidth: '1000px',
+                padding: '2.5rem', boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.25)',
+                position: 'relative', maxHeight: '90vh', overflowY: 'auto'
             }} onClick={e => e.stopPropagation()}>
                 <button
                     onClick={() => setSelectedStudentProfile(null)}
-                    style={{ position: 'absolute', top: '1rem', right: '1rem', background: 'none', border: 'none', cursor: 'pointer' }}
+                    style={{ position: 'absolute', top: '1.25rem', right: '1.25rem', background: 'rgba(241, 245, 249, 0.8)', border: 'none', cursor: 'pointer', padding: '8px', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'center', transition: 'background 0.2s' }}
+                    onMouseEnter={e => e.currentTarget.style.background = '#e2e8f0'}
+                    onMouseLeave={e => e.currentTarget.style.background = 'rgba(241, 245, 249, 0.8)'}
                 >
-                    <X size={24} color="#64748b" />
+                    <X size={20} color="#64748b" />
                 </button>
 
-                <div style={{ textAlign: 'center', marginBottom: '2rem' }}>
+                <div style={{ textAlign: 'center', marginBottom: '2.5rem' }}>
                     <div style={{
-                        width: '80px', height: '80px', background: '#e0f2fe', color: '#0369a1',
-                        borderRadius: '50%', display: 'flex', alignItems: 'center', justifyContent: 'center',
-                        fontSize: '2rem', fontWeight: 'bold', margin: '0 auto 1rem'
+                        width: '90px', height: '90px', background: 'linear-gradient(135deg, #e0f2fe 0%, #bae6fd 100%)', color: '#0369a1',
+                        borderRadius: '24px', display: 'flex', alignItems: 'center', justifyContent: 'center',
+                        fontSize: '2.5rem', fontWeight: '800', margin: '0 auto 1.25rem',
+                        boxShadow: '0 10px 15px -3px rgba(0, 0, 0, 0.1)',
+                        transform: 'rotate(-3deg)'
                     }}>
                         {s.name.charAt(0)}
                     </div>
-                    <h2 style={{ margin: '0 0 0.5rem', color: '#0f172a' }}>{s.name}</h2>
-                    <p style={{ margin: 0, color: '#64748b' }}>{s.regNo || s.rollNo} | {selectedDept?.name} | {s.semester || s.sem} Sem</p>
+                    <h2 style={{ margin: '0 0 0.5rem', color: '#0f172a', fontSize: '2rem', fontWeight: 800, letterSpacing: '-0.5px' }}>{s.name}</h2>
+                    <div style={{ display: 'flex', justifyContent: 'center', gap: '10px', alignItems: 'center' }}>
+                        <span style={{ background: '#f1f5f9', padding: '4px 12px', borderRadius: '20px', color: '#475569', fontSize: '0.85rem', fontWeight: 600 }}>{s.regNo || s.rollNo}</span>
+                        <span style={{ color: '#cbd5e1' }}>•</span>
+                        <span style={{ color: '#64748b', fontSize: '1rem', fontWeight: 500 }}>{selectedDept?.name} | {s.semester || s.sem} Sem</span>
+                    </div>
                 </div>
 
-                <div style={{ marginBottom: '1.5rem' }}>
-                    <div className={styles.glassCard} style={{ padding: '1rem', overflowX: 'auto' }}>
-                        <h4 style={{ margin: '0 0 0.5rem', color: '#64748b', fontSize: '0.9rem' }}>Subject-Wise Performance (Out of 50 each)</h4>
-                        <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.85rem' }}>
+                <div style={{ marginBottom: '2.5rem' }}>
+                    <div className={styles.glassCard} style={{ padding: '1.5rem', overflowX: 'auto', border: '1px solid #e2e8f0' }}>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1.25rem' }}>
+                            <h4 style={{ margin: 0, color: '#1e293b', fontSize: '1.1rem', fontWeight: 700 }}>Subject-Wise Performance</h4>
+                            <span style={{ color: '#64748b', fontSize: '0.8rem', background: '#f8fafc', padding: '4px 10px', borderRadius: '6px', border: '1px solid #f1f5f9' }}>Max Marks: 50 per CIE</span>
+                        </div>
+                        <table style={{ width: '100%', borderCollapse: 'separate', borderSpacing: '0 8px', fontSize: '0.9rem' }}>
                             <thead>
-                                <tr style={{ borderBottom: '1px solid #e2e8f0', color: '#64748b' }}>
-                                    <th style={{ textAlign: 'left', padding: '0.5rem' }}>Subject</th>
-                                    <th style={{ textAlign: 'center', padding: '0.5rem' }}>CIE-1 (Theory)</th>
-                                    <th style={{ textAlign: 'center', padding: '0.5rem' }}>Skill Test 1 (Lab)</th>
-                                    <th style={{ textAlign: 'center', padding: '0.5rem' }}>CIE-3 (Theory)</th>
-                                    <th style={{ textAlign: 'center', padding: '0.5rem' }}>Skill Test 2 (Lab)</th>
-                                    <th style={{ textAlign: 'center', padding: '0.5rem' }}>CIE-5 (Activity)</th>
+                                <tr style={{ color: '#64748b', textTransform: 'uppercase', fontSize: '0.75rem', letterSpacing: '0.05em' }}>
+                                    <th style={{ textAlign: 'left', padding: '0.75rem 1rem', fontWeight: 700 }}>Subject Name</th>
+                                    <th style={{ textAlign: 'center', padding: '0.75rem', fontWeight: 700 }}>CIE-1</th>
+                                    <th style={{ textAlign: 'center', padding: '0.75rem', fontWeight: 700 }}>Skill Test 1</th>
+                                    <th style={{ textAlign: 'center', padding: '0.75rem', fontWeight: 700 }}>CIE-3</th>
+                                    <th style={{ textAlign: 'center', padding: '0.75rem', fontWeight: 700 }}>Skill Test 2</th>
+                                    <th style={{ textAlign: 'center', padding: '0.75rem', fontWeight: 700 }}>CIE-5</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {s.subjectMarks && Object.entries(s.subjectMarks).map(([subj, marks]) => (
-                                    <tr key={subj} style={{ borderBottom: '1px solid #f1f5f9' }}>
-                                        <td style={{ padding: '0.5rem', color: '#0f172a', fontWeight: 500 }}>{subj}</td>
-                                        <td style={{ textAlign: 'center', padding: '0.5rem' }}>{marks.cie1 !== undefined ? (marks.cie1 === -2 ? 'AB' : marks.cie1) : '-'}</td>
-                                        <td style={{ textAlign: 'center', padding: '0.5rem' }}>{marks.cie2 !== undefined ? (marks.cie2 === -2 ? 'AB' : marks.cie2) : '-'}</td>
-                                        <td style={{ textAlign: 'center', padding: '0.5rem' }}>{marks.cie3 !== undefined ? (marks.cie3 === -2 ? 'AB' : marks.cie3) : '-'}</td>
-                                        <td style={{ textAlign: 'center', padding: '0.5rem' }}>{marks.cie4 !== undefined ? (marks.cie4 === -2 ? 'AB' : marks.cie4) : '-'}</td>
-                                        <td style={{ textAlign: 'center', padding: '0.5rem' }}>{marks.cie5 !== undefined ? (marks.cie5 === -2 ? 'AB' : marks.cie5) : '-'}</td>
+                                {s.subjectMarks && Object.entries(s.subjectMarks).map(([subj, marks], idx) => (
+                                    <tr key={subj} style={{ background: idx % 2 === 0 ? '#f8fafc' : 'white', transition: 'background 0.2s' }}>
+                                        <td style={{ padding: '1rem', color: '#0f172a', fontWeight: 600, borderRadius: '8px 0 0 8px', borderLeft: '3px solid #3b82f6' }}>{subj}</td>
+                                        <td style={{ textAlign: 'center', padding: '1rem', fontWeight: 700, color: marks.cie1 >= 40 ? '#16a34a' : (marks.cie1 < 20 ? '#dc2626' : '#0f172a') }}>{marks.cie1 !== undefined ? (marks.cie1 === -2 ? <span style={{ color: '#94a3b8', fontWeight: 500 }}>AB</span> : marks.cie1) : '-'}</td>
+                                        <td style={{ textAlign: 'center', padding: '1rem', fontWeight: 700, color: marks.cie2 >= 40 ? '#16a34a' : (marks.cie2 < 20 ? '#dc2626' : '#0f172a') }}>{marks.cie2 !== undefined ? (marks.cie2 === -2 ? <span style={{ color: '#94a3b8', fontWeight: 500 }}>AB</span> : marks.cie2) : '-'}</td>
+                                        <td style={{ textAlign: 'center', padding: '1rem', fontWeight: 700, color: marks.cie3 >= 40 ? '#16a34a' : (marks.cie3 < 20 ? '#dc2626' : '#0f172a') }}>{marks.cie3 !== undefined ? (marks.cie3 === -2 ? <span style={{ color: '#94a3b8', fontWeight: 500 }}>AB</span> : marks.cie3) : '-'}</td>
+                                        <td style={{ textAlign: 'center', padding: '1rem', fontWeight: 700, color: marks.cie4 >= 40 ? '#16a34a' : (marks.cie4 < 20 ? '#dc2626' : '#0f172a') }}>{marks.cie4 !== undefined ? (marks.cie4 === -2 ? <span style={{ color: '#94a3b8', fontWeight: 500 }}>AB</span> : marks.cie4) : '-'}</td>
+                                        <td style={{ textAlign: 'center', padding: '1rem', fontWeight: 700, color: marks.cie5 >= 40 ? '#16a34a' : (marks.cie5 < 20 ? '#dc2626' : '#0f172a'), borderRadius: '0 8px 8px 0' }}>{marks.cie5 !== undefined ? (marks.cie5 === -2 ? <span style={{ color: '#94a3b8', fontWeight: 500 }}>AB</span> : marks.cie5) : '-'}</td>
                                     </tr>
                                 ))}
                                 {(!s.subjectMarks || Object.keys(s.subjectMarks).length === 0) && (
-                                    <tr><td colSpan="6" style={{ textAlign: 'center', padding: '1rem', color: '#64748b' }}>No marks entered yet</td></tr>
+                                    <tr><td colSpan="6" style={{ textAlign: 'center', padding: '2.5rem', color: '#94a3b8', fontStyle: 'italic' }}>No marks data available for this student.</td></tr>
                                 )}
                             </tbody>
                         </table>
@@ -119,7 +130,7 @@ export const DirectorySection = memo(({ departments = [], selectedDept, deptStud
     const [section, setSection] = useState('A');
     const [currentPage, setCurrentPage] = useState(1);
     const [searchQuery, setSearchQuery] = useState('');
-    const [showAtRisk, setShowAtRisk] = useState(false);
+    const [showLowPerformers, setShowLowPerformers] = useState(false);
     const [viewMode, setViewMode] = useState('list');
     const [selectedStudents, setSelectedStudents] = useState([]);
     const [bulkToast, setBulkToast] = useState('');
@@ -149,18 +160,18 @@ export const DirectorySection = memo(({ departments = [], selectedDept, deptStud
             const matchesSem = semester === 'All' || (s.semester || s.sem) == semester.replace(/\D/g, ''); // Extract number
             const matchesSec = section === 'All' || s.section === section;
 
-            // Risk calculation: student is at risk if total CIE marks < 40%
+            // Performance calculation: low performer if total CIE marks < 40%
             const totalAcquired = Object.values(s.subjectMarks || {}).reduce((sum, marks) => sum + (marks.cie1 === -2 ? 0 : (marks.cie1 || 0)) + (marks.cie2 === -2 ? 0 : (marks.cie2 || 0)) + (marks.cie3 === -2 ? 0 : (marks.cie3 || 0)) + (marks.cie4 === -2 ? 0 : (marks.cie4 || 0)) + (marks.cie5 === -2 ? 0 : (marks.cie5 || 0)), 0);
             const totalPossible = Object.values(s.subjectMarks || {}).reduce((count, marks) => count + (marks.cie1 !== undefined ? 1 : 0) + (marks.cie2 !== undefined ? 1 : 0) + (marks.cie3 !== undefined ? 1 : 0) + (marks.cie4 !== undefined ? 1 : 0) + (marks.cie5 !== undefined ? 1 : 0), 0) * 50;
             const percentage = totalPossible > 0 ? (totalAcquired / totalPossible) * 100 : 0;
-            const isAtRisk = totalPossible > 0 && percentage < 40;
+            const isLowPerformer = totalPossible > 0 && percentage < 40;
 
-            // If filter is active, only show at-risk students; otherwise show all
-            const matchesRisk = showAtRisk ? isAtRisk : true;
+            // If filter is active, only show low-performing students; otherwise show all
+            const matchesRisk = showLowPerformers ? isLowPerformer : true;
 
             return matchesSearch && matchesSem && matchesSec && matchesRisk;
         });
-    }, [apiStudents, searchQuery, showAtRisk, semester, section]);
+    }, [apiStudents, searchQuery, showLowPerformers, semester, section]);
 
     // Pagination Logic
     const paginatedStudents = useMemo(() => {
@@ -416,18 +427,18 @@ export const DirectorySection = memo(({ departments = [], selectedDept, deptStud
                         </div>
                     </div>
 
-                    <button
-                        onClick={() => setShowAtRisk(!showAtRisk)}
-                        style={{
-                            padding: '0.7rem 1rem', borderRadius: '10px',
-                            border: showAtRisk ? '2px solid #3b82f6' : '1px solid #e2e8f0',
-                            background: showAtRisk ? '#eff6ff' : 'white', color: showAtRisk ? '#2563eb' : '#0f172a',
-                            display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.9rem', cursor: 'pointer', fontWeight: 600,
-                            transition: 'all 0.2s'
-                        }}
-                    >
-                        <Filter size={16} /> {showAtRisk ? 'At Risk' : 'Filter'}
-                    </button>
+                        <button
+                            onClick={() => setShowLowPerformers(!showLowPerformers)}
+                            style={{
+                                padding: '0.7rem 1rem', borderRadius: '10px',
+                                border: showLowPerformers ? '2px solid #3b82f6' : '1px solid #e2e8f0',
+                                background: showLowPerformers ? '#eff6ff' : 'white', color: showLowPerformers ? '#2563eb' : '#0f172a',
+                                display: 'flex', alignItems: 'center', gap: '8px', fontSize: '0.9rem', cursor: 'pointer', fontWeight: 600,
+                                transition: 'all 0.2s'
+                            }}
+                        >
+                            <Filter size={16} /> {showLowPerformers ? 'Low Performers' : 'Filter'}
+                        </button>
                 </div>
 
                 <div style={{ display: 'flex', gap: '1rem', alignItems: 'center' }}>
@@ -846,7 +857,7 @@ export const DirectorySection = memo(({ departments = [], selectedDept, deptStud
                                             <Search size={32} color="#cbd5e1" />
                                             <p style={{ margin: 0 }}>No students found matching your filters.</p>
                                             <button
-                                                onClick={() => { setSearchQuery(''); setShowAtRisk(false); }}
+                                                onClick={() => { setSearchQuery(''); setShowLowPerformers(false); }}
                                                 style={{ color: '#3b82f6', background: 'none', border: 'none', cursor: 'pointer', fontWeight: 600 }}
                                             >
                                                 Clear Filters

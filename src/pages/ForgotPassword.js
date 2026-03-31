@@ -1,7 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import styles from './Login.module.css';
-import { User, Lock, Mail, ArrowRight, ArrowLeft } from 'lucide-react';
+import { User, Lock, Mail, ArrowRight, ArrowLeft, Key } from 'lucide-react';
 import API_BASE_URL from '../config/api';
 
 // Import background images
@@ -17,13 +17,14 @@ const backgroundImages = [bg1, bg2, bg3, bg4];
 const ForgotPassword = () => {
     const [step, setStep] = useState(1); // 1: Username, 2: OTP, 3: New Password
     const [username, setUsername] = useState('');
-    const [otp, setOtp] = useState('');
+    const [otp, setOtp] = useState(['', '', '', '', '', '']); // Changed to array
     const [newPassword, setNewPassword] = useState('');
     const [confirmPassword, setConfirmPassword] = useState('');
 
     const [error, setError] = useState('');
     const [successMessage, setSuccessMessage] = useState('');
     const [isLoading, setIsLoading] = useState(false);
+    const otpRefs = useRef([]); // Refs for focusing next/prev digits
     const [currentSlide, setCurrentSlide] = useState(0);
 
     const navigate = useNavigate();
@@ -35,6 +36,25 @@ const ForgotPassword = () => {
         }, 5000);
         return () => clearInterval(interval);
     }, []);
+
+    const handleOtpChange = (value, index) => {
+        if (isNaN(value)) return; // Only allow numbers
+
+        const newOtp = [...otp];
+        newOtp[index] = value.substring(value.length - 1); // Only take last character
+        setOtp(newOtp);
+
+        // Move to next input if value is entered
+        if (value && index < 5) {
+            otpRefs.current[index + 1].focus();
+        }
+    };
+
+    const handleOtpKeyDown = (e, index) => {
+        if (e.key === 'Backspace' && !otp[index] && index > 0) {
+            otpRefs.current[index - 1].focus();
+        }
+    };
 
     const handleSendOtp = async (e) => {
         e.preventDefault();
@@ -53,6 +73,8 @@ const ForgotPassword = () => {
             if (res.ok) {
                 setSuccessMessage(data.message);
                 setStep(2);
+                // Reset OTP if user is restarting
+                setOtp(['', '', '', '', '', '']);
             } else {
                 setError(data.message || 'Failed to send OTP');
             }
@@ -70,10 +92,11 @@ const ForgotPassword = () => {
         setIsLoading(true);
 
         try {
+            const otpString = otp.join('');
             const res = await fetch(`${API_BASE_URL}/auth/password/verify-otp`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ username, otp })
+                body: JSON.stringify({ username, otp: otpString })
             });
             const data = await res.json();
 
@@ -133,9 +156,11 @@ const ForgotPassword = () => {
             {/* Background Slideshow */}
             <div className={styles.slideshowContainer}>
                 <div className={styles.slideshow} style={{ transform: `translateX(-${currentSlide * 100}%)` }}>
-                    {backgroundImages.map((bg, index) => (
-                        <div key={index} className={styles.slide} style={{ backgroundImage: `url(${bg})` }} />
-                    ))}
+                    {/* Consistent background order with login */}
+                    <div className={styles.slide} style={{ backgroundImage: `url(${bg1})` }} />
+                    <div className={styles.slide} style={{ backgroundImage: `url(${bg2})` }} />
+                    <div className={styles.slide} style={{ backgroundImage: `url(${bg3})` }} />
+                    <div className={styles.slide} style={{ backgroundImage: `url(${bg4})` }} />
                 </div>
             </div>
 
@@ -155,11 +180,11 @@ const ForgotPassword = () => {
             </div>
 
             <div className={styles.contentWrapper} style={{ justifyContent: 'center' }}>
-                <div className={styles.rightContent} style={{ flex: '0 0 450px' }}>
-                    <div className={styles.loginCard} style={{ animation: 'none', transform: 'none' }}>
+                <div className={styles.rightContent}>
+                    <div className={styles.loginCard}>
 
                         <div className={styles.header}>
-                            <img src={headerLogo} alt="College Logo" className={styles.formLogo} style={{ maxWidth: '300px' }} />
+                            <img src={headerLogo} alt="College Logo" className={styles.formLogo} />
                             <h2 className={styles.loginTitle}>Password Recovery</h2>
                             <p className={styles.subtitle}>
                                 {step === 1 && "Enter your username to receive an OTP"}
@@ -198,18 +223,22 @@ const ForgotPassword = () => {
 
                         {step === 2 && (
                             <form onSubmit={handleVerifyOtp} className={styles.form}>
-                                <div className={styles.inputGroup}>
+                                <div className={styles.inputGroup} style={{ textAlign: 'center' }}>
                                     <label>One-Time Password (OTP)</label>
-                                    <div className={styles.inputWrapper}>
-                                        <Mail className={styles.icon} size={20} />
-                                        <input
-                                            type="text"
-                                            placeholder="Enter 6-digit OTP"
-                                            value={otp}
-                                            onChange={(e) => setOtp(e.target.value)}
-                                            required
-                                            maxLength={6}
-                                        />
+                                    <div className={styles.otpContainer}>
+                                        {otp.map((digit, index) => (
+                                            <input
+                                                key={index}
+                                                ref={(el) => (otpRefs.current[index] = el)}
+                                                type="text"
+                                                maxLength={1}
+                                                value={digit}
+                                                onChange={(e) => handleOtpChange(e.target.value, index)}
+                                                onKeyDown={(e) => handleOtpKeyDown(e, index)}
+                                                className={styles.otpBox}
+                                                required
+                                            />
+                                        ))}
                                     </div>
                                     <span className={styles.helperText}>Sent to registered email for <strong>{username}</strong></span>
                                 </div>
@@ -272,6 +301,21 @@ const ForgotPassword = () => {
                 {backgroundImages.map((_, idx) => (
                     <div key={idx} className={`${styles.dot} ${currentSlide === idx ? styles.dotActive : ''}`} onClick={() => setCurrentSlide(idx)} />
                 ))}
+            </div>
+
+            {/* Global Footer */}
+            <div style={{
+                position: 'absolute',
+                bottom: '10px',
+                width: '100%',
+                textAlign: 'center',
+                color: 'rgba(255, 255, 255, 0.9)',
+                fontSize: '0.9rem',
+                zIndex: 10,
+                lineHeight: '1.6',
+                textShadow: '0 2px 4px rgba(0,0,0,0.8)'
+            }}>
+                © 2026 Sanjay Gandhi Polytechnic CIE Management System. All Rights Reserved.
             </div>
         </div>
     );

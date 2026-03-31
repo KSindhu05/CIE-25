@@ -5,15 +5,17 @@ public class FacultyResponse {
     private String department;
     private String subjects;
     private String email;
+    private String phone;
 
     public FacultyResponse() {
     }
 
-    public FacultyResponse(String name, String department, String subjects, String email) {
+    public FacultyResponse(String name, String department, String subjects, String email, String phone) {
         this.name = name;
         this.department = department;
         this.subjects = subjects;
         this.email = email;
+        this.phone = phone;
     }
 
     public String getName() {
@@ -46,5 +48,13 @@ public class FacultyResponse {
 
     public void setEmail(String email) {
         this.email = email;
+    }
+
+    public String getPhone() {
+        return phone;
+    }
+
+    public void setPhone(String phone) {
+        this.phone = phone;
     }
 }

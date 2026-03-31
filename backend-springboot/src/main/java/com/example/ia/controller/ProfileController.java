@@ -160,6 +160,9 @@ public class ProfileController {
         if (body.containsKey("designation") && body.get("designation") != null) {
             user.setDesignation(body.get("designation").trim());
         }
+        if (body.containsKey("phoneNumber") && body.get("phoneNumber") != null) {
+            user.setPhoneNumber(body.get("phoneNumber").trim());
+        }
 
         userRepository.save(user);
 

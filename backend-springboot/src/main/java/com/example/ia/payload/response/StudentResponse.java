@@ -21,6 +21,7 @@ public class StudentResponse {
     private String overallRemarks;
     private String mentor;
     private String mentorKn;
+    private String mentorPhone;
 
 
     // Mocked fields for UI
@@ -31,7 +32,8 @@ public class StudentResponse {
             Map<String, Map<String, Object>> subjectMarks,
             Boolean isCie1Complete,
             Double overallCie1Percentage,
-            String mentorKn) {
+            String mentorKn,
+            String mentorPhone) {
         this.id = student.getId();
         this.regNo = student.getRegNo();
         this.name = student.getName();
@@ -48,8 +50,10 @@ public class StudentResponse {
         this.overallRemarks = student.getOverallRemarks();
         this.mentor = student.getMentor();
         this.mentorKn = mentorKn;
+        this.mentorPhone = mentorPhone;
         this.nameKn = student.getNameKn();
     }
+
 
     // Getters and Setters
     public Long getId() {
@@ -130,6 +134,14 @@ public class StudentResponse {
 
     public String getMentorKn() {
         return mentorKn;
+    }
+
+    public String getMentorPhone() {
+        return mentorPhone;
+    }
+
+    public void setMentorPhone(String mentorPhone) {
+        this.mentorPhone = mentorPhone;
     }
 
     public void setOverallRemarks(String overallRemarks) {

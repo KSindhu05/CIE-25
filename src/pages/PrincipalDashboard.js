@@ -378,7 +378,7 @@ const PrincipalDashboard = () => {
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', width: '100%' }}>
                     <div>
                         <h1 className={styles.welcomeText}>Hello, Dr. Gowri Shankar</h1>
-                        <p className={styles.subtitle}>Principal | Sanjay Gandhi Polytechnic CIE Management System</p>
+                        <p className={styles.subtitle}>Principal | Sanjay Gandhi Polytechnic</p>
                     </div>
                     <div className={styles.headerActions}>
                         <StudentSentinel students={deptStudents} />
@@ -403,6 +403,7 @@ const PrincipalDashboard = () => {
                         cieStats={dashboardData?.cieStats}
                         trends={dashboardData?.trends}
                         hodSubmissionStatus={dashboardData?.hodSubmissionStatus}
+                        globalCieStatus={dashboardData?.globalCieStatus}
                         onNavigate={setActiveTab}
                         loading={loading}
                     />
@@ -679,10 +680,10 @@ const PrincipalDashboard = () => {
                                 </div>
 
                                 {/* Graduation Cleanup Toggle */}
-                                <div style={{ 
-                                    marginBottom: '1.5rem', 
-                                    display: 'flex', 
-                                    alignItems: 'center', 
+                                <div style={{
+                                    marginBottom: '1.5rem',
+                                    display: 'flex',
+                                    alignItems: 'center',
                                     gap: '0.75rem',
                                     padding: '0.75rem',
                                     background: deleteGraduating ? '#fff1f2' : '#f8fafc',
@@ -692,7 +693,7 @@ const PrincipalDashboard = () => {
                                     cursor: !targetSemester ? 'not-allowed' : 'pointer',
                                     opacity: !targetSemester ? 0.5 : 1
                                 }}
-                                onClick={() => targetSemester && setDeleteGraduating(!deleteGraduating)}
+                                    onClick={() => targetSemester && setDeleteGraduating(!deleteGraduating)}
                                 >
                                     <div style={{
                                         width: '40px',

@@ -69,10 +69,23 @@ public class NotificationController {
                 System.out.println("DEBUG: Principal broadcasting to ALL " + targetRole + "s");
             }
         } else {
-            // HOD broadcasts within their own department
+            // HOD broadcasts
             String department = sender.getDepartment();
-            targets = userRepository.findByRoleAndDepartment(targetRole, department);
-            System.out.println("DEBUG: HOD broadcasting to " + targetRole + " in dept: " + department);
+
+            if ("PRINCIPAL".equalsIgnoreCase(targetRole)) {
+                // If target is PRINCIPAL, target is global (not department-bound)
+                targets = userRepository.findByRole("PRINCIPAL");
+                System.out.println("DEBUG: HOD broadcasting to ALL Principals");
+            } else if ("BOTH".equalsIgnoreCase(targetRole)) {
+                // Target both Faculty and Students in the HOD's department
+                targets = userRepository.findByRoleAndDepartment("FACULTY", department);
+                targets.addAll(userRepository.findByRoleAndDepartment("STUDENT", department));
+                System.out.println("DEBUG: HOD broadcasting to BOTH Faculty and Students in dept: " + department);
+            } else {
+                // Default: HOD broadcasts within their own department for a specific role
+                targets = userRepository.findByRoleAndDepartment(targetRole, department);
+                System.out.println("DEBUG: HOD broadcasting to " + targetRole + " in dept: " + department);
+            }
         }
 
         String senderLabel = isPrincipal ? "Principal" : ("HOD - " + sender.getDepartment());
@@ -283,7 +296,15 @@ public class NotificationController {
             return ResponseEntity.badRequest().body(Map.of("message", "Message cannot be empty"));
         }
 
-        List<User> targets = userRepository.findByRoleAndDepartment(targetRole, targetDepartment);
+        List<User> targets;
+        if ("PRINCIPAL".equalsIgnoreCase(targetRole)) {
+            targets = userRepository.findByRole("PRINCIPAL");
+        } else if ("BOTH".equalsIgnoreCase(targetRole)) {
+            targets = userRepository.findByRoleAndDepartment("FACULTY", targetDepartment);
+            targets.addAll(userRepository.findByRoleAndDepartment("STUDENT", targetDepartment));
+        } else {
+            targets = userRepository.findByRoleAndDepartment(targetRole, targetDepartment);
+        }
 
         for (User target : targets) {
             Notification notif = new Notification();

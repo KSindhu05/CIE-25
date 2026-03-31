@@ -90,16 +90,65 @@
   animation: float 20s infinite linear;
 }
 
-.particle:nth-child(1) { width: 100px; height: 100px; top: 10%; left: 5%; animation-duration: 25s; }
-.particle:nth-child(2) { width: 180px; height: 180px; top: 60%; left: 85%; animation-duration: 30s; animation-delay: -5s; }
-.particle:nth-child(3) { width: 60px; height: 60px; top: 30%; left: 50%; animation-duration: 18s; animation-delay: -10s; }
-.particle:nth-child(4) { width: 120px; height: 120px; top: 75%; left: 15%; animation-duration: 22s; animation-delay: -2s; }
-.particle:nth-child(5) { width: 80px; height: 80px; top: 20%; left: 70%; animation-duration: 28s; animation-delay: -8s; }
+.particle:nth-child(1) {
+  width: 100px;
+  height: 100px;
+  top: 10%;
+  left: 5%;
+  animation-duration: 25s;
+}
+
+.particle:nth-child(2) {
+  width: 180px;
+  height: 180px;
+  top: 60%;
+  left: 85%;
+  animation-duration: 30s;
+  animation-delay: -5s;
+}
+
+.particle:nth-child(3) {
+  width: 60px;
+  height: 60px;
+  top: 30%;
+  left: 50%;
+  animation-duration: 18s;
+  animation-delay: -10s;
+}
+
+.particle:nth-child(4) {
+  width: 120px;
+  height: 120px;
+  top: 75%;
+  left: 15%;
+  animation-duration: 22s;
+  animation-delay: -2s;
+}
+
+.particle:nth-child(5) {
+  width: 80px;
+  height: 80px;
+  top: 20%;
+  left: 70%;
+  animation-duration: 28s;
+  animation-delay: -8s;
+}
 
 @keyframes float {
-  0% { transform: translateY(0) rotate(0deg); opacity: 0.5; }
-  50% { transform: translateY(-120px) rotate(180deg); opacity: 0.8; }
-  100% { transform: translateY(0) rotate(360deg); opacity: 0.5; }
+  0% {
+    transform: translateY(0) rotate(0deg);
+    opacity: 0.5;
+  }
+
+  50% {
+    transform: translateY(-120px) rotate(180deg);
+    opacity: 0.8;
+  }
+
+  100% {
+    transform: translateY(0) rotate(360deg);
+    opacity: 0.5;
+  }
 }
 
 /* Main Content Layout - Mobile Default */
@@ -255,23 +304,42 @@
   color: var(--accent-color);
 }
 
-@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0; } }
+@keyframes blink {
+
+  0%,
+  100% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0;
+  }
+}
 
 @keyframes fadeIn {
-  from { opacity: 0; transform: translateY(10px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 /* Right Side Content - Mobile Default */
 .rightContent {
   width: 100%;
-  max-width: 420px;
+  max-width: 380px;
+  /* Subtle increase from 360px */
   perspective: 1000px;
 }
 
 .loginCard {
   background: var(--card-bg);
-  padding: 1.25rem 1.5rem;
+  padding: 2.2rem 1.5rem;
+  /* Subtle increase from 1.5rem */
   border-radius: 16px;
   box-shadow: 0 25px 60px rgba(0, 0, 0, 0.4);
   text-align: center;
@@ -283,12 +351,20 @@
 }
 
 @keyframes slideInRight {
-  from { opacity: 0; transform: translateX(100px); }
-  to { opacity: 1; transform: translateX(0); }
+  from {
+    opacity: 0;
+    transform: translateX(100px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
 }
 
 .header {
-  margin-bottom: 2rem;
+  margin-bottom: 2.4rem;
+  /* Subtle increase from 2rem */
 }
 
 .formLogo {
@@ -302,7 +378,7 @@
 }
 
 .loginTitle {
-  font-size: 1.2rem;
+  font-size: 1.35rem; /* Subtle increase from 1.2rem */
   font-weight: 700;
   color: var(--accent-color);
   margin-bottom: 0.2rem;
@@ -310,14 +386,15 @@
 
 .subtitle {
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: 0.9rem; /* Subtle increase from 0.8rem */
   margin: 0;
 }
 
 .form {
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
+  gap: 1rem;
+  /* Subtle increase from 0.8rem */
 }
 
 .inputGroup {
@@ -326,31 +403,30 @@
 
 .inputGroup label {
   display: block;
-  font-size: 0.85rem;
+  font-size: 0.95rem; /* Subtle increase from 0.85rem */
   font-weight: 600;
   color: var(--text-primary);
   margin-bottom: 0.4rem;
 }
 
 .inputWrapper {
-  position: relative;
   display: flex;
   align-items: center;
+  gap: 0.75rem;
+  /* Space between icon and input */
 }
 
 .icon {
-  position: absolute;
-  left: 14px;
   color: var(--text-secondary);
-  z-index: 2;
+  flex-shrink: 0;
 }
 
 .inputWrapper input {
   width: 100%;
-  padding: 0.7rem 1rem 0.7rem 2.5rem;
+  padding: 0.9rem 1.2rem; /* Subtle increase from 0.7rem 1rem */
   border: 2px solid var(--input-border);
-  border-radius: 12px;
-  font-size: 0.9rem;
+  border-radius: 14px; /* Subtle increase from 12px */
+  font-size: 1rem;
   outline: none;
   background-color: var(--input-bg);
   color: var(--text-primary);
@@ -382,7 +458,7 @@
   color: white;
   border: none;
   border-radius: 12px;
-  font-size: 1rem;
+  font-size: 1.1rem; /* Subtle increase from 1rem */
   font-weight: 700;
   cursor: pointer;
   transition: all 0.3s;
@@ -395,7 +471,9 @@
   border-top: 1px solid rgba(0, 0, 0, 0.05);
 }
 
-.rolesTitle { display: none; }
+.rolesTitle {
+  display: none;
+}
 
 .roleIcons {
   display: flex;
@@ -413,12 +491,17 @@
   font-weight: 600;
 }
 
-.roleItem span { font-size: 0.65rem; }
+.roleItem span {
+  font-size: 0.65rem;
+}
 
-.footer { margin-top: 1rem; text-align: center; }
+.footer {
+  margin-top: 1rem;
+  text-align: center;
+}
 
 .copyRight {
-  font-size: 0.75rem;
+  font-size: 0.85rem; /* Subtle increase from 0.75rem */
   color: var(--text-secondary);
   opacity: 0.7;
 }
@@ -445,7 +528,10 @@
     gap: 1.5rem;
   }
 
-  .brandLogo { width: auto; height: 61px; }
+  .brandLogo {
+    width: auto;
+    height: 61px;
+  }
 
   .collegeName {
     font-size: 3rem;
@@ -456,7 +542,10 @@
     letter-spacing: 2px;
   }
 
-  .polytechnicText { font-size: 3.5rem; letter-spacing: 4px; }
+  .polytechnicText {
+    font-size: 3.5rem;
+    letter-spacing: 4px;
+  }
 
   .systemTitle {
     flex-direction: row;
@@ -464,34 +553,70 @@
     align-items: center;
   }
 
-  .iaText { font-size: 6rem; margin-right: 1rem; }
+  .iaText {
+    font-size: 6rem;
+    margin-right: 1rem;
+  }
 
-  .managementText { font-size: 1.8rem; letter-spacing: 4px; }
+  .managementText {
+    font-size: 1.8rem;
+    letter-spacing: 4px;
+  }
 
-  .typewriterWrapper { margin-top: 2rem; min-height: 60px; padding: 0.8rem 1.5rem; }
+  .typewriterWrapper {
+    margin-top: 2rem;
+    min-height: 60px;
+    padding: 0.8rem 1.5rem;
+  }
 
-  .typewriterText { font-size: 1.5rem; }
+  .typewriterText {
+    font-size: 1.5rem;
+  }
 
-  .rightContent { flex: 0 0 420px; }
+  .rightContent {
+    flex: 0 0 410px;
+    /* Subtle increase from 360px */
+  }
 
-  .loginCard { padding: 1.5rem 2rem; margin-top: 4rem; }
+  .loginCard {
+    padding: 2.5rem 2rem;
+    /* Subtle increase from 1.5rem on desktop */
+    margin-top: 4rem;
+  }
 
-  .loginTitle { font-size: 1.5rem; }
+  .loginTitle {
+    font-size: 1.65rem; /* Subtle increase from 1.5rem on desktop */
+  }
 
-  .formLogo { max-height: 100px; }
+  .formLogo {
+    max-height: 100px;
+  }
 
-  .rolesTitle { display: block; font-size: 0.75rem; color: var(--text-secondary); margin-bottom: 0.5rem; }
+  .rolesTitle {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.5rem;
+  }
 
-  .loginButton { padding: 1rem; font-size: 1.05rem; }
+  .loginButton {
+    padding: 1rem;
+    font-size: 1.15rem; /* Subtle increase from 1.05rem on desktop */
+  }
 }
 
 /* Extra Safety for Desktop Heights */
 @media (min-height: 800px) and (min-width: 1025px) {
-  .rolesTitle { display: block; }
+  .rolesTitle {
+    display: block;
+  }
 }
 
 /* Hide Ticker on Mobile per request */
-.tickerContainer { display: none; }
+.tickerContainer {
+  display: none;
+}
+
 @media (min-width: 1025px) {
   .tickerContainer {
     position: absolute;
@@ -522,6 +647,73 @@
   -webkit-text-fill-color: transparent;
 }
 
-@keyframes tick { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+@keyframes tick {
+  from {
+    transform: translateX(0);
+  }
 
-@keyframes slideRight { from { opacity: 0; transform: translateX(-50px); } to { opacity: 1; transform: translateX(0); } }
+  to {
+    transform: translateX(-100%);
+  }
+}
+
+/* OTP Input Boxes Styles */
+.otpContainer {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  margin: 1.5rem 0;
+  width: 100%;
+}
+
+.otpBox {
+  width: 45px;
+  height: 48px;
+  text-align: center;
+  font-size: 1.25rem;
+  font-weight: 700;
+  border: 2px solid var(--input-border);
+  border-radius: 10px;
+  background-color: var(--input-bg);
+  color: var(--accent-color);
+  outline: none;
+  transition: all 0.2s ease;
+  padding: 0;
+  /* Remove internal padding for visual centering */
+}
+
+.otpBox:focus {
+  border-color: var(--accent-color);
+  background-color: var(--bg-secondary);
+  box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.15);
+  transform: translateY(-2px);
+}
+
+.otpBox::placeholder {
+  color: transparent;
+}
+
+/* Base Keyframes */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes slideRight {
+  from {
+    opacity: 0;
+    transform: translateX(-50px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}

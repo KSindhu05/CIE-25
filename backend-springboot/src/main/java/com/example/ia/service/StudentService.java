@@ -147,12 +147,13 @@ public class StudentService {
                     .collect(java.util.stream.Collectors.toList());
 
             if (!matchedSubjects.isEmpty()) {
-                String subjectsDisplay = String.join(", ", matchedSubjects);
+                String subjectsDisplayStr = String.join(", ", matchedSubjects);
                 response.add(new com.example.ia.payload.response.FacultyResponse(
                         faculty.getFullName(),
                         faculty.getDepartment(),
-                        subjectsDisplay,
-                        faculty.getEmail()));
+                        subjectsDisplayStr,
+                        faculty.getEmail(),
+                        faculty.getPhoneNumber()));
             }
         }
 
@@ -192,10 +193,32 @@ public class StudentService {
         java.util.Map<String, Double> marksMap = new java.util.HashMap<>();
         java.util.Map<String, java.util.Map<String, Object>> subjectMarks = new java.util.HashMap<>();
 
+        // Fetch subjects for student's department and semester to ensure all are listed
+        java.util.List<com.example.ia.entity.Subject> semesterSubjects = java.util.List.of();
+        if (student.getDepartment() != null && student.getSemester() != null) {
+            semesterSubjects = subjectRepository.findByDepartmentAndSemester(
+                    student.getDepartment(), student.getSemester());
+        }
+
+        // Clean name regex matches: " (Theory)", " (Lab)", "-T", "-L" (with or without brackets/spaces/slashes)
+        // Refined to catch "(Theory)" as seen in user screenshot more robustly
+        String CLEAN_REGEX = "(?i)\\s*[\\(\\[\\/\\-_\\|]*(Theory|Lab|Units|T|L|Lecture|Practical)[\\)\\]\\s_-]*$";
+
+        // Pre-populate subjectMarks with all subjects in the semester
+        for (com.example.ia.entity.Subject sub : semesterSubjects) {
+            String cleanSubName = sub.getName().replaceAll(CLEAN_REGEX, "").trim();
+            subjectMarks.putIfAbsent(cleanSubName, new java.util.HashMap<>());
+        }
+
         int cie1Count = 0;
         double totalCie1Marks = 0.0;
 
         for (com.example.ia.entity.CieMark mark : marksList) {
+            // Only show APPROVED marks by HOD
+            if (mark.getStatus() == null || !mark.getStatus().equals("APPROVED")) {
+                continue;
+            }
+
             String key = (mark.getCieType() != null) ? mark.getCieType().toLowerCase().replace(" ", "").replace("-", "") : "default";
             Double markValue = mark.getMarks() != null ? mark.getMarks() : 0.0;
 
@@ -203,13 +226,18 @@ public class StudentService {
 
             if (mark.getSubject() != null) {
                 String subName = mark.getSubject().getName();
-                subjectMarks.putIfAbsent(subName, new java.util.HashMap<>());
-                subjectMarks.get(subName).put(key, markValue);
+                String cleanSubName = subName.replaceAll(CLEAN_REGEX, "").trim();
+                
+                subjectMarks.putIfAbsent(cleanSubName, new java.util.HashMap<>());
+                java.util.Map<String, Object> subData = subjectMarks.get(cleanSubName);
+                
+                subData.put(key, markValue);
+
                 if (mark.getAttendancePercentage() != null) {
-                    subjectMarks.get(subName).put(key + "_att", mark.getAttendancePercentage());
+                    subData.put(key + "_att", mark.getAttendancePercentage());
                 }
                 if (mark.getRemarks() != null && !mark.getRemarks().isEmpty()) {
-                    subjectMarks.get(subName).put(key + "_remarks", mark.getRemarks());
+                    subData.put(key + "_remarks", mark.getRemarks());
                 }
 
                 if (key.equals("cie1") && mark.getMarks() != null) {
@@ -219,16 +247,10 @@ public class StudentService {
             }
         }
 
-        java.util.List<com.example.ia.entity.Subject> subjects = java.util.List.of();
-        if (student.getDepartment() != null && student.getSemester() != null) {
-            subjects = subjectRepository.findByDepartmentAndSemester(
-                    student.getDepartment(), student.getSemester());
-        }
-
-        java.util.Set<String> uniqueSubjectNames = subjects.stream()
-                .map(s -> s.getName().replaceAll("(?i)\\s*[\\[\\(]?(Theory|Lab|T|L)[\\]\\)]?\\s*$", "").trim())
-                .collect(java.util.stream.Collectors.toSet());
-        int enrolledCount = uniqueSubjectNames.size();
+        int enrolledCount = (int) semesterSubjects.stream()
+                .map(s -> s.getName().replaceAll(CLEAN_REGEX, "").trim())
+                .distinct()
+                .count();
 
         Boolean isCie1Complete = (enrolledCount > 0 && cie1Count >= enrolledCount);
         Double overallCie1Percentage = (cie1Count > 0) ? (totalCie1Marks / (cie1Count * 50.0)) * 100.0 : 0.0;
@@ -236,6 +258,7 @@ public class StudentService {
         // Dynamic Mentor Lookup
         String mentorNameDisplay = student.getMentor();
         String mentorKnResult = null;
+        String mentorPhoneResult = null;
         if (mentorNameDisplay != null && !mentorNameDisplay.isBlank()) {
             com.example.ia.entity.User mentorAccount = userRepository.findByUsername(mentorNameDisplay).orElse(null);
             
@@ -255,14 +278,16 @@ public class StudentService {
             if (mentorAccount != null) {
                 mentorNameDisplay = mentorAccount.getFullName();
                 mentorKnResult = mentorAccount.getFullNameKn();
+                mentorPhoneResult = mentorAccount.getPhoneNumber();
             }
         }
 
         final String finalMentorName = mentorNameDisplay;
         final String finalMentorKn = mentorKnResult;
+        final String finalMentorPhone = mentorPhoneResult;
 
         return new com.example.ia.payload.response.StudentResponse(student, marksMap, subjectMarks, isCie1Complete,
-                overallCie1Percentage, finalMentorKn) {
+                overallCie1Percentage, finalMentorKn, finalMentorPhone) {
             @Override
             public String getMentor() {
                 return finalMentorName;

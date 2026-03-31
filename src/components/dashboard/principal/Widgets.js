@@ -342,20 +342,23 @@ export const PendingApprovalsWidget = memo(({ approvals = [], loading }) => {
     );
 });
 
-export const CIEStatsWidget = memo(({ conducted = 65, pending = 15, graded = 20 }) => {
-    // Mock Data for CIE Status
+export const CIEStatsWidget = memo(({ conducted = 0, pending = 0, graded = 0 }) => {
+    // Unapproved = Entered - Approved
+    const unapprovedButEntered = Math.max(0, conducted - graded);
+
     const data = {
-        labels: ['Conducted', 'Pending', 'Graded'],
+        labels: ['Approved', 'Entered (Pending Approval)', 'Pending (Not Entered)'],
         datasets: [{
-            data: [conducted, pending, graded],
-            backgroundColor: ['#10b981', '#ef4444', '#3b82f6'],
+            data: [graded, unapprovedButEntered, pending],
+            backgroundColor: ['#10b981', '#f59e0b', '#ef4444'],
             borderWidth: 0,
             hoverOffset: 4
         }]
     };
 
-    const total = conducted + pending + graded;
-    const completedPercent = total > 0 ? Math.round(((conducted + graded) / total) * 100) : 0;
+    // Total expected is conducted (entered) + pending (not yet entered)
+    const total = conducted + pending;
+    const completedPercent = total > 0 ? Math.round((conducted / total) * 100) : 0;
 
     return (
         <div style={{ height: '160px', width: '160px', position: 'relative' }}>

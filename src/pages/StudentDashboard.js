@@ -157,7 +157,8 @@ const StudentDashboard = () => {
                                 parentPhone: p.parentPhone,
                                 mentor: (p.mentor && p.mentor !== 'Not Assigned') ?
                                     (lang === 'KN' ? (p.mentorKn || transliterateName(p.mentor, lang)) : p.mentor) : null,
-                                mentorKn: p.mentorKn
+                                mentorKn: p.mentorKn,
+                                mentorPhone: p.mentorPhone
                             }));
                         }
                     } catch (e) {
@@ -220,12 +221,22 @@ const StudentDashboard = () => {
         
         const totalMarks = realMarks.reduce((sum, m) => sum + (m.totalScore || 0), 0);
         
-        // Denominator based on LOADED subjects if realSubjects exists, otherwise fallback to marks count
-        const subjectsCount = realSubjects.length > 0 ? realSubjects.length : realMarks.length;
-        const totalMaxMarks = subjectsCount * 50;
+        let dynamicMaxMarks = 0;
+        realMarks.forEach(m => {
+            if (m.cie1Score != null) dynamicMaxMarks += 50;
+            if (m.cie2Score != null) dynamicMaxMarks += 50;
+            if (m.cie3Score != null) dynamicMaxMarks += 50;
+            if (m.cie4Score != null) dynamicMaxMarks += 50;
+            if (m.cie5Score != null) dynamicMaxMarks += 50;
+        });
 
-        const aggregatePercentage = totalMaxMarks > 0 ? ((totalMarks / totalMaxMarks) * 100).toFixed(1) : 0;
-        const avgScore50 = totalMaxMarks > 0 ? Math.round((totalMarks / totalMaxMarks) * 50) : 0;
+        if (dynamicMaxMarks === 0) {
+            const subjectsCount = realSubjects.length > 0 ? realSubjects.length : realMarks.length;
+            dynamicMaxMarks = subjectsCount > 0 ? subjectsCount * 50 : 50;
+        }
+
+        const aggregatePercentage = dynamicMaxMarks > 0 ? ((totalMarks / dynamicMaxMarks) * 100).toFixed(1) : 0;
+        const avgScore50 = dynamicMaxMarks > 0 ? Math.round((totalMarks / dynamicMaxMarks) * 50) : 0;
 
         // Calculate Average Attendance (Real)
         const attRecords = realMarks.filter(m => m.cie1Att != null || m.cie2Att != null || m.cie3Att != null);
@@ -896,7 +907,10 @@ const StudentDashboard = () => {
                         <p style={{ fontSize: '0.9rem', marginBottom: '0.5rem', opacity: 0.8 }}>{lang === 'KN' ? (fac.department === 'CSE' ? 'ಸಿಎಸ್‌ಇ' : fac.department === 'ISE' ? 'ಐಎಸ್‌ಇ' : fac.department === 'ECE' ? 'ಇಸಿಇ' : fac.department === 'ME' ? 'ಮೆಕ್' : fac.department) : fac.department} {t('branch')}</p>
                         <div style={{ width: '100%', height: '1px', background: 'var(--border-color)', margin: '0.75rem 0' }}></div>
                         <p style={{ fontSize: '0.85rem', marginBottom: '0.5rem', opacity: 0.9 }}><span style={{ fontWeight: 600 }}>{t('teaches')}:</span> {fac.subjects}</p>
-                        {fac.email && <a href={`mailto:${fac.email}`} style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#2563eb', fontSize: '0.85rem', textDecoration: 'none', marginTop: 'auto', fontWeight: '500' }}><Mail size={14} /> {t('contact')}</a>}
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: 'auto' }}>
+                            {fac.phone && <div style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#059669', fontSize: '0.85rem', fontWeight: '500' }}><Phone size={14} /> {fac.phone}</div>}
+                            {fac.email && <a href={`mailto:${fac.email}`} style={{ display: 'flex', alignItems: 'center', gap: '6px', color: '#2563eb', fontSize: '0.85rem', textDecoration: 'none', fontWeight: '500' }}><Mail size={14} /> {t('contact')}</a>}
+                        </div>
                     </div>
                 )) : <div style={{ textAlign: 'center', padding: '3rem', width: '100%', gridColumn: '1/-1' }}><p>No faculty details available.</p></div>}
             </div>
@@ -945,7 +959,7 @@ const StudentDashboard = () => {
 
         const additionalCards = [
             { icon: <Phone size={24} />, label: 'Parent Phone', value: studentInfo.parentPhone || '-', bg: '#f3e8ff', iconColor: '#7c3aed' },
-            { icon: <Shield size={24} />, label: t('assignedMentorLabel'), value: lang === 'KN' ? (studentInfo.mentorKn || transliterateName(studentInfo.mentor, lang)) : studentInfo.mentor, bg: '#e0f2fe', iconColor: '#0369a1' },
+            { icon: <Shield size={24} />, label: t('assignedMentorLabel'), value: `${lang === 'KN' ? (studentInfo.mentorKn || transliterateName(studentInfo.mentor, lang)) : studentInfo.mentor}${studentInfo.mentorPhone ? ` (${studentInfo.mentorPhone})` : ''}`, bg: '#e0f2fe', iconColor: '#0369a1' },
         ];
 
         return (
